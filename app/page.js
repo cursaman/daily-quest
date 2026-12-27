@@ -1,0 +1,62 @@
+'use client'
+import {useState,useEffect} from 'react'
+import {Flag,Archive,ChevronLeft,ChevronRight,Plus,Check,Clock3,NotebookPen,X,Pencil,Repeat2,CalendarDays} from 'lucide-react'
+import Scene from './scene'
+const initial=[
+['🎬','AI 쇼츠 한 편 만들기',30,'채널에 올릴 영상 쌓기'],
+['🎮','내 게임에 기능 하나 구현하기',30,'직접 만든 게임 출시'],
+['💡','흥미로운 잡지식 하나 정리하기',15,'콘텐츠 소재 축적'],
+['📷','오늘의 사진 한 장 찍기',10,'나만의 사진집 완성'],
+['💻','생활 자동화 코드 한 가지 작성하기',30,'나만의 도구 완성'],
+['🌏','가상 세계의 설정 하나 쓰기',20,'소설이나 웹툰 제작'],
+['💰','부업 아이디어 하나 실험하고 기록하기',30,'새로운 수입원 발굴'],
+['🗺️','새로운 장소 한 곳 탐방하고 후기 쓰기',30,'나만의 동네 지도 만들기']
+]
+const key='daily-quest-v1'
+function stamp(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function shift(day,n){let d=new Date(day+'T12:00');d.setDate(d.getDate()+n);return stamp(d)}
+const labels=['월','화','수','목','금','토','일']
+function Result({note}){return <p>{note.split(/(https?:\/\/[^\s]+)/g).map((s,i)=>i%2?<a key={i} href={s} target="_blank" rel="noreferrer">{s}</a>:s)}</p>}
+export default function Page(){
+const [db,set]=useState(),[today,now]=useState(''),[date,pick]=useState(''),[modal,show]=useState(null),[filter,choose]=useState(0),[error,warn]=useState(false)
+useEffect(()=>{
+function read(){let d=stamp();now(d);try{let stored=localStorage.getItem(key);if(stored){set(JSON.parse(stored));return}}catch{warn(true)}
+set({tasks:initial.map(([icon,title,min,goal],id)=>({icon,title,min,goal,id,start:d,daily:true})),logs:{}})}
+read();let timer=setInterval(()=>now(stamp()),15000);window.addEventListener('storage',read);return ()=>{clearInterval(timer);window.removeEventListener('storage',read)}
+},[])
+if(!db)return <main>미션을 불러오는 중…</main>
+const day=date||today,d=new Date(day+'T12:00'),offset=(d.getDay()+6)%7
+function save(next){set(next);try{localStorage.setItem(key,JSON.stringify(next));warn(false)}catch{warn(true)}}
+const tasks=db.tasks.filter(t=>t.start<=day&&(t.daily||day===t.start)&&(!t.end||day<t.end))
+const logs=db.logs[day]||{},done=t=>!!logs[t.id]?.done,count=tasks.filter(done).length,pct=tasks.length?Math.round(count/tasks.length*100):0
+function record(t,data){save({...db,logs:{...db.logs,[day]:{...logs,[t.id]:{...logs[t.id],title:t.title,icon:t.icon,...data}}}})}
+function go(s){pick(s===today?'':s);choose(0);show(null)}
+const t=modal?.task,mode=modal?.mode
+function update(item){
+const list=db.tasks.flatMap(a=>a===t?(a.start<day?[{...a,end:day}]:[]):[a])
+if(item)list.push(item)
+save({...db,tasks:list.sort((a,b)=>a.id-b.id)});show(null);choose(0)
+}
+const history=Object.entries(db.logs).sort(([a],[b])=>b.localeCompare(a)).filter(([,rows])=>Object.values(rows).some(r=>r.done||r.note))
+const shown=tasks.filter(a=>!filter||done(a)===(filter===2))
+return <><header><nav><strong><i><Flag size={20} fill="white"/></i>1일 미션</strong><button onClick={()=>show({mode:'결과 모음'})}><Archive/>결과 모음</button></nav></header>
+<main>{error&&<p role="alert">저장 공간을 확인해 주세요. 변경 내용이 저장되지 않았습니다.</p>}
+<section className="hero"><Scene/><div className="status"><b>{day===today?'오늘의':(d.getMonth()+1)+'월 '+d.getDate()+'일'} 미션 진행률</b><h1>{pct}%</h1><div className="meter"><div style={{width:pct+'%'}}/></div><strong aria-live="polite">{count} / {tasks.length} 완료　·　{tasks.length&&count===tasks.length?'모두 성공!':(tasks.length-count)+'개 남음'}</strong></div></section>
+<section className="week"><div className="bar"><button aria-label="지난주" onClick={()=>go(shift(day,-7))}><ChevronLeft/></button><label className="month">{day.slice(0,4)}년 {d.getMonth()+1}월 <CalendarDays/><input aria-label="날짜 선택" type="date" value={day} onChange={e=>e.target.value&&go(e.target.value)}/></label><button aria-label="다음 주" onClick={()=>go(shift(day,7))}><ChevronRight/></button><button className="today" onClick={()=>go(today)}>오늘</button></div>
+<div className="days">{labels.map((l,i)=>{let s=shift(day,i-offset);return <button key={l} aria-pressed={s===day} onClick={()=>go(s)} className={s===day?'active':s===today?'current':''}>{l}<b>{Number(s.slice(-2))}</b>{Object.values(db.logs[s]||{}).some(r=>r.done)&&<u/>}</button>})}</div></section>
+<div className="heading"><h2>{day===today?'오늘의 미션':'미션 목록'} <em>{tasks.length}</em></h2><button className="primary" onClick={()=>show({mode:'미션 추가'})}><Plus/>미션 추가</button></div>
+<div className="filters">{['전체','미완료','완료'].map((l,i)=><button key={l} className={filter===i?'selected':''} onClick={()=>choose(i)}>{l} {[tasks.length,tasks.length-count,count][i]}</button>)}</div>
+{shown.map(a=><article key={a.id} className={done(a)?'done':''}>
+<button className="check" role="checkbox" aria-checked={done(a)} aria-label={a.title} onClick={()=>record(a,{done:!done(a)})}>{done(a)&&<Check/>}</button>
+<span className="emoji">{a.icon}</span><div className="copy"><button className="title" onClick={()=>show({mode:'미션 수정',task:a})}>{a.title}{a.daily&&<Repeat2 size={15}/>}</button><small><Clock3/>{a.min}분 {a.goal&&' · '+a.goal}</small></div>
+<button className="note" onClick={()=>show({mode:'미션 결과',task:a})}><NotebookPen/>{logs[a.id]?.note?'결과 수정':'결과 기록'}</button>
+<button className="edit" aria-label={a.title+' 수정'} onClick={()=>show({mode:'미션 수정',task:a})}><Pencil/></button>
+{logs[a.id]?.note&&<Result note={logs[a.id].note}/>}</article>)}
+{!shown.length&&<section className="empty">{filter?'해당하는 미션이 없어요.':'이 날짜에 등록된 미션이 없어요.'}</section>}
+<footer>미션과 결과는 현재 브라우저에 저장돼요.</footer></main>
+{modal&&<dialog ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={()=>show(null)}><div className="heading"><h2>{mode}</h2><button aria-label="닫기" onClick={()=>show(null)}><X/></button></div>
+{mode==='결과 모음'?<>{!history.length&&<p>완료한 미션과 기록한 결과가 여기에 모여요.</p>}{history.map(([s,rows])=><section key={s}><button className="link" onClick={()=>go(s)}>{s}</button>{Object.values(rows).filter(r=>r.done||r.note).map((r,i)=><div key={i}><b>{r.icon} {r.title} · {r.done?'완료':'미완료'}</b>{r.note&&<Result note={r.note}/>}</div>)}</section>)}</>:mode==='미션 결과'?<form onSubmit={e=>{e.preventDefault();let f=new FormData(e.currentTarget);record(t,{note:f.get('note').trim(),done:f.has('done')});show(null)}}><b>{day} · {t.title}</b><textarea name="note" autoFocus placeholder="오늘 만든 결과물, 배운 점 또는 링크를 남겨 보세요." defaultValue={logs[t.id]?.note}/><label><input type="checkbox" name="done" defaultChecked={done(t)}/> 미션 완료</label><button className="primary">결과 저장</button></form>:
+<form onSubmit={e=>{e.preventDefault();let f=new FormData(e.currentTarget);update({...t,id:t?.id??Date.now(),start:day,title:f.get('title').trim(),goal:f.get('goal').trim(),min:Number(f.get('min')),icon:t?.icon||'🎯',daily:f.has('daily')})}}>
+<label>미션 이름<input name="title" required pattern=".*\S.*" maxLength={80} defaultValue={t?.title}/></label><label>목표<input name="goal" maxLength={100} defaultValue={t?.goal}/></label><label>예상 시간(분)<input type="number" name="min" min="1" max="1440" required defaultValue={t?.min||15}/></label><label><input type="checkbox" name="daily" defaultChecked={t?.daily??true}/> {day}부터 매일 반복</label>
+{t&&<button type="button" className="delete" onClick={()=>confirm('선택한 날짜부터 이 미션을 삭제할까요? 이전 기록은 유지됩니다.')&&update(null)}>미션 삭제</button>}<button className="primary">저장</button></form>}</dialog>}</>
+}
