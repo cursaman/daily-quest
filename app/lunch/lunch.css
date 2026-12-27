@@ -1,0 +1,38 @@
+.lunch{background:#fff9ef;color:#163f36;min-height:100dvh}
+.lunch main{width:min(94%,1000px);padding-top:0}
+.lunchNav,.lunchNav a,.lunchActions,.meal,.choices>div{display:flex;align-items:center}
+.lunchNav,.meal{justify-content:space-between}
+.lunchNav{height:68px}
+.lunchNav a{color:#21584c;gap:7px;font-weight:bold;text-decoration:none}
+.tabletop{display:grid;grid-template-columns:53% 47%;background:white;border-radius:30px;overflow:hidden;border:1px solid #e7e2cc;box-shadow:0 12px 40px #7c44100c}
+.play{background:radial-gradient(#eec484 1px,transparent 1.4px) 0 0/19px 19px,#ffecc6;padding:32px 24px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:25px}
+.play h1{font-size:clamp(28px,4vw,38px);overflow-wrap:anywhere}
+.platter{width:min(98%,420px);position:relative;filter:drop-shadow(0 8px 0 #163f36)}
+.platter>svg{width:100%;display:block}
+.hub,.pin{position:absolute;left:50%;transform:translate(-50%,-50%);background:#163f36}
+.hub{top:50%;border:5px solid white;border-radius:50%;width:19%;aspect-ratio:1;display:grid;place-items:center;color:white}
+.pin{width:10%;height:12%;top:2%;background:#ee4828;clip-path:polygon(0 0,100% 0,50% 100%);border-radius:12px}
+.lunchActions{gap:9px;margin-top:6px;width:100%;justify-content:center}
+.lunchActions button,.controls form button{background:#145748;color:white;padding:13px 20px;font-size:16px;border-radius:16px}
+.lunchActions button{min-width:43%;box-shadow:0 4px #0b352c}
+.lunchActions button+button{background:#be4428;box-shadow:0 4px #84321e}
+.lunch button:disabled{opacity:.6;cursor:wait}
+.lunch button:enabled:hover{filter:brightness(1.12)}
+.controls{padding:36px 30px}
+.controls em{font-size:16px;color:#b74329}
+.controls p{background:none;color:#596c67;font-size:14px;padding:0;margin:5px 0 17px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choices>div{border:1px solid #dbe6de;border-radius:12px;background:#eaf6ed}
+.choices button{min-height:43px;color:#165342;overflow-wrap:anywhere}
+.choices button:first-child{flex:1;justify-content:start;padding-left:10px}
+.choices button svg{flex-shrink:0;width:16px}
+.choices>div:has([aria-pressed=false]){background:#f6f6f5}
+.choices button[aria-pressed=false]{color:#777;text-decoration:line-through}
+.controls form{display:flex;gap:6px;margin-top:14px}
+.controls form input{width:0;flex:1;margin:0}
+.controls form button{padding:9px 15px;border-radius:10px}
+.controls [role=status]{min-height:48px;color:#b54128;padding:10px 0;font-size:14px}
+.meal{border-bottom:1px solid #e6eae5;padding:8px 0}
+.record{margin-top:18px;background:#fff2df;color:#80412a;width:100%;padding:12px}
+@media(max-width:760px){.tabletop{grid-template-columns:100%}.play,.controls{padding:24px 14px}.platter{max-width:355px}.lunchActions button{padding:12px;font-size:14px}.lunchNav{height:54px}.choices button{font-size:14px;gap:2px}.choices button:first-child{padding:5px}}
+@media(prefers-reduced-motion:reduce){.platter>svg{transition:none!important}}
