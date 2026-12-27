@@ -10,12 +10,14 @@
 <p>영상부터 동네 탐방까지, 여덟 가지 미션에서 만든 작품과 도구를 모았어요.</p>
 <nav><label id="load">PC 파일 연결<input id="files" type="file" multiple accept=".mp4,.png,.pdf,.md,.zip"></label><a id="history">날짜별 기록 보기</a></nav>
 <p id="info" role="status"></p>
-<div id="grid"></div>
+<div id="daily"></div><div id="grid"></div>
 <footer>작품을 열어도 미션의 완료 체크는 바뀌지 않아요.</footer>
 </main>
 <dialog><button>닫기</button><div id="viewer"></div></dialog>
 <script>
 const local=location.protocol==='file:',base=local?'https://daily-quest-cursaman.vercel.app':''
+const date=new URLSearchParams(location.search).get('day')
+const dated=!local&&/^\d{4}-\d{2}-\d{2}$/.test(date||'')
 const entries=[
  ['🎬 쇼츠 제작','조선시대에 스마트폰이 떨어진다면?','30초 세로 영상 · 한국어 음성 및 자막',['영상 재생','Joseon-Shorts.mp4'],['편집 소재 ZIP','Joseon-Shorts.zip']],
  ['🎮 게임 개발','달빛 원정대','토끼 기사와 함께하는 방치형 RPG',['게임 시작','/rpg']],
@@ -27,7 +29,7 @@ const entries=[
  ['🗺️ 동네 탐방','초읍과 사직동','12월 27일 어린이대공원 · 28일 사직야구장. 방문 후기는 탐방 페이지에서 확인하세요.',['초읍 코스','/walk?day=2026-12-27'],['사직동 코스','/walk?day=2026-12-28']]
 ]
 const $=s=>document.querySelector(s),cache=new Map(),needed=entries.flatMap(row=>row.slice(3).map(x=>x[1])).filter(f=>!f.startsWith('/'))
-$('#home').href=base+'/'
+$('#home').href=base+(dated?'/?day='+date:'/')
 $('#history').href=base+'/?history=1'
 $('#load').hidden=local
 const el=(parent,tag,text)=>{const node=document.createElement(tag);node.textContent=text||'';parent.append(node);return node}
@@ -50,6 +52,18 @@ function render(){
  const grid=$('#grid');grid.replaceChildren()
  let logs={}
  if(!local)try{logs=JSON.parse(localStorage.getItem('daily-quest-v1'))?.logs||{}}catch{}
+ const daily=$('#daily');daily.replaceChildren()
+ if(dated){
+  el(daily,'h2',date+' 기록')
+  const rows=Object.values(logs[date]||{}).filter(r=>r.done||r.note)
+  if(!rows.length)el(daily,'p','이 날짜에 체크하거나 기록한 미션이 없어요.')
+  for(const r of rows){
+   const item=el(daily,'article');el(item,'b',(r.done?'완료 · ':'진행 중 · ')+r.title)
+   if(r.note){const note=el(item,'p');note.style.whiteSpace='pre-wrap';note.style.overflowWrap='anywhere'
+   r.note.split(/(https?:\/\/[^\s]+)/g).forEach((part,i)=>{if(i%2){const a=el(note,'a',part);a.href=part;a.rel='noreferrer';a.target='_blank'}else note.append(part)})}
+  }
+  el(daily,'h2','전체 작품 보관함')
+ }
  entries.forEach(([category,title,desc,...links],i)=>{
   const card=el(grid,'article');el(card,'small',(i+1)+'　'+category);el(card,'h2',title);el(card,'p',desc)
   const bar=el(card,'div');bar.className='links'
@@ -61,7 +75,7 @@ function render(){
    }else el(bar,'button',label+' 연결').onclick=()=>{$('#info').textContent='선택할 파일 · '+path;$('#files').click()}
   }
   const days=Object.keys(logs).sort().reverse().filter(d=>logs[d][i]?.done||logs[d][i]?.note)
-  if(days.length){const details=el(card,'details');el(details,'summary','내 기록 '+days.length+'건');for(const d of days){const r=logs[d][i];el(details,'p',d+' · '+(r.done?'완료':'진행 중')+'\n'+(r.note||''))}}
+  if(!dated&&days.length){const details=el(card,'details');el(details,'summary','내 기록 '+days.length+'건');for(const d of days){const r=logs[d][i];el(details,'p',d+' · '+(r.done?'완료':'진행 중')+'\n'+(r.note||''))}}
  })
  $('#info').textContent=local?'이 파일을 작품과 같은 outputs 폴더에 두세요. 웹 도구는 인터넷 연결이 필요해요.':cache.size===needed.length?'PC 파일 7개가 이 브라우저에 연결됐어요.':'PC 파일 '+cache.size+' / '+needed.length+'개 연결 · outputs 폴더에서 여러 파일을 한 번에 선택하세요. 이 브라우저에만 저장됩니다.'
 }
