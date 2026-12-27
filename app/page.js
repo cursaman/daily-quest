@@ -39,7 +39,7 @@ save({...db,tasks:list.sort((a,b)=>a.id-b.id)});show(null);choose(0)
 }
 const history=Object.entries(db.logs).sort(([a],[b])=>b.localeCompare(a)).filter(([,rows])=>Object.values(rows).some(r=>r.done||r.note))
 const shown=tasks.filter(a=>!filter||done(a)===(filter===2))
-return <><header><nav><strong><i><Flag size={20} fill="white"/></i>1일 미션</strong><button onClick={()=>show({mode:'결과 모음'})}><Archive/>결과 모음</button></nav></header>
+return <><header><nav><strong><i><Flag size={20} fill="white"/></i>1일 미션</strong><a href="/rpg" style={{marginLeft:'auto',color:'#473ac2',fontSize:14,fontWeight:700,textDecoration:'none'}}>🎮 달빛 원정대</a><button onClick={()=>show({mode:'결과 모음'})}><Archive/>결과 모음</button></nav></header>
 <main>{error&&<p role="alert">저장 공간을 확인해 주세요. 변경 내용이 저장되지 않았습니다.</p>}
 <section className="hero"><Scene/><div className="status"><b>{day===today?'오늘의':(d.getMonth()+1)+'월 '+d.getDate()+'일'} 미션 진행률</b><h1>{pct}%</h1><div className="meter"><div style={{width:pct+'%'}}/></div><strong aria-live="polite">{count} / {tasks.length} 완료　·　{tasks.length&&count===tasks.length?'모두 성공!':(tasks.length-count)+'개 남음'}</strong></div></section>
 <section className="week"><div className="bar"><button aria-label="지난주" onClick={()=>go(shift(day,-7))}><ChevronLeft/></button><label className="month">{day.slice(0,4)}년 {d.getMonth()+1}월 <CalendarDays/><input aria-label="날짜 선택" type="date" value={day} onChange={e=>e.target.value&&go(e.target.value)}/></label><button aria-label="다음 주" onClick={()=>go(shift(day,7))}><ChevronRight/></button><button className="today" onClick={()=>go(today)}>오늘</button></div>

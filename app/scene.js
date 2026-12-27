@@ -1,6 +1,6 @@
-const sprite=[
+export const sprite=[
 '    ###   ###','   #www# #www#','   #wpw# #wpw#','   #wpw# #wpw#','  ##www###www##',' #wwwwwwwwwwwww#','#wwwwwwwwwwwwww#','#www#wwwww#wwww#','#www#wwwww#wwww#','#wppwwvvwwppwww#',' #wwwwwwwwwwww#','  ##wwwwwwww##rr#','  #rrrrrrrrrr#rrr#','  #ww#rrr#www# ##',' #www#www#www##','  #wwwwwwwwww#s#','  #wsswwwssww##','  ###ww##ww###','     ##  ##']
-const colors={'#':'#263453',w:'#fffef8',s:'#cedae9',p:'#ffa9ac',r:'#fa5749',v:'#6b3840'}
+export const colors={'#':'#263453',w:'#fffef8',s:'#cedae9',p:'#ffa9ac',r:'#fa5749',v:'#6b3840'}
 export default function Scene(){return <svg aria-hidden="true" className="scene" viewBox="0 0 240 52" preserveAspectRatio="xMaxYMax slice" shapeRendering="crispEdges">
 <defs>
 <g id="cloud" fill="#fff"><path d="M0 8h4V5h5V2h3V0h9v2h3v4h6v2h4v2H0z"/><path fill="#d9f4ff" d="M0 10h34v1H0z"/></g>
