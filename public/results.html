@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미션 결과 모음 · cursaman</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f6fb;color:#182640;font:16px/1.6 "Malgun Gothic",sans-serif;letter-spacing:-.035em;margin:0}main{width:min(1050px,92%);margin:auto;padding:28px 0 56px}header,nav,.links{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{justify-content:space-between;font-size:14px}header b{letter-spacing:.06em}a,button,label{font:inherit;color:#244ac4;cursor:pointer;font-weight:bold;text-decoration:none;border:0}h1{font-size:clamp(30px,5vw,44px);margin:24px 0 0;letter-spacing:-.06em}p{margin:4px 0 16px;color:#53647d;word-break:keep-all}nav{margin:22px 0}nav a,label,button,.links a{font-size:14px;background:#eaf0ff;padding:8px 13px;border-radius:10px}nav a,label{background:#264ec4;color:white}label{position:relative;overflow:hidden}input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}label:focus-within{outline:3px solid orange}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}article{display:flex;flex-direction:column;background:white;padding:22px;border:1px solid #dde4ef;border-radius:18px;min-width:0}small{color:#356755;font-size:14px;font-weight:bold}h2{margin:5px 0;font-size:21px}article p{font-size:15px}.links{margin-top:auto}a:hover,button:hover,label:hover{filter:brightness(.85)}summary{cursor:pointer;color:#425877;font-weight:bold;margin-top:12px;font-size:14px}details p{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}dialog{border:none;border-radius:18px;width:min(92%,840px);padding:16px;color:#182640}dialog::backdrop{background:#10182ac9}dialog button{display:block;margin:0 0 10px auto}dialog img,video,iframe{width:100%;height:73vh;object-fit:contain;border:0;background:#10182a}pre{white-space:pre-wrap;font:inherit}#info{font-size:14px}footer{margin-top:22px;color:#53647d;font-size:14px}
+</style>
+<main>
+<header><a id="home">‹ 1일 미션</a><b>cursaman</b></header>
+<h1>미션 결과 모음</h1>
+<p>영상부터 동네 탐방까지, 여덟 가지 미션에서 만든 작품과 도구를 모았어요.</p>
+<nav><label id="load">PC 파일 연결<input id="files" type="file" multiple accept=".mp4,.png,.pdf,.md,.zip"></label><a id="history">날짜별 기록 보기</a></nav>
+<p id="info" role="status"></p>
+<div id="grid"></div>
+<footer>작품을 열어도 미션의 완료 체크는 바뀌지 않아요.</footer>
+</main>
+<dialog><button>닫기</button><div id="viewer"></div></dialog>
+<script>
+const local=location.protocol==='file:',base=local?'https://daily-quest-cursaman.vercel.app':''
+const entries=[
+ ['🎬 쇼츠 제작','조선시대에 스마트폰이 떨어진다면?','30초 세로 영상 · 한국어 음성 및 자막',['영상 재생','Joseon-Shorts.mp4'],['편집 소재 ZIP','Joseon-Shorts.zip']],
+ ['🎮 게임 개발','달빛 원정대','토끼 기사와 함께하는 방치형 RPG',['게임 시작','/rpg']],
+ ['💡 지식 수집','문어는 왜 심장이 3개일까?','바다 도감 001 · 지식 카드, 퀴즈, 쇼츠 대본',['도감 열기','/atlas'],['카드 보기','/octopus.png']],
+ ['📷 사진 작품','노을을 담은 두 작품','향수 광고 〈SOLUNE〉과 영화 포스터 〈노을의 문〉',['향수 광고','SOLUNE.png'],['영화 포스터','노을의문.png'],['사진집','/gallery']],
+ ['💻 생활 프로그램','점심 메뉴 룰렛','메뉴 후보를 고르고 오늘 먹을 점심을 결정해요.',['룰렛 돌리기','/lunch']],
+ ['🌏 가상 세계관','해울 · 지하 100층 도시','여섯 구역의 생활상과 세 인물, 프롤로그 〈아래로 가는 버튼〉',['설정집 읽기','/world'],['도시 그림','/haeul.png']],
+ ['💰 부업 실험','7일 뒤, 작품 하나','인쇄용 플래너 9쪽과 첫날 체험판 · 판매 준비 자료',['플래너 PDF','Seven-Days.pdf'],['체험판','Day01.pdf'],['판매 글','판매글과-실험기록.md']],
+ ['🗺️ 동네 탐방','초읍과 사직동','12월 27일 어린이대공원 · 28일 사직야구장. 방문 후기는 탐방 페이지에서 확인하세요.',['초읍 코스','/walk?day=2026-12-27'],['사직동 코스','/walk?day=2026-12-28']]
+]
+const $=s=>document.querySelector(s),cache=new Map(),needed=entries.flatMap(row=>row.slice(3).map(x=>x[1])).filter(f=>!f.startsWith('/'))
+$('#home').href=base+'/'
+$('#history').href=base+'/?history=1'
+$('#load').hidden=local
+const el=(parent,tag,text)=>{const node=document.createElement(tag);node.textContent=text||'';parent.append(node);return node}
+let active
+const dialog=$('dialog'),viewer=$('#viewer')
+dialog.querySelector('button').onclick=()=>dialog.close()
+dialog.onclose=()=>{viewer.replaceChildren();if(active)URL.revokeObjectURL(active);active=null}
+async function openFile(f){
+ const file=cache.get(f)
+ const url=local?encodeURIComponent(f):(active=URL.createObjectURL(file))
+ if(f.endsWith('.md')&&!local){el(viewer,'pre',await file.text())}
+ else if(!f.endsWith('.zip')&&!f.endsWith('.md')){
+ const media=el(viewer,f.endsWith('.mp4')?'video':f.endsWith('.pdf')?'iframe':'img')
+ media.src=url;media.title=f
+ if(media.tagName==='VIDEO'){media.controls=true;media.playsInline=true;media.play().catch(()=>{})}
+ }
+ const a=el(viewer,'a',f+' 다운로드');a.href=url;a.download=f;dialog.showModal()
+}
+function render(){
+ const grid=$('#grid');grid.replaceChildren()
+ let logs={}
+ if(!local)try{logs=JSON.parse(localStorage.getItem('daily-quest-v1'))?.logs||{}}catch{}
+ entries.forEach(([category,title,desc,...links],i)=>{
+  const card=el(grid,'article');el(card,'small',(i+1)+'　'+category);el(card,'h2',title);el(card,'p',desc)
+  const bar=el(card,'div');bar.className='links'
+  for(const [label,path] of links){
+   if(path.startsWith('/')){const a=el(bar,'a',label);a.href=base+path}
+   else if(local||cache.has(path)){
+    if(local&&/\.(zip|md)$/.test(path)){const a=el(bar,'a',label+' 다운로드');a.href=encodeURIComponent(path);a.download=path}
+    else el(bar,'button',label).onclick=()=>openFile(path)
+   }else el(bar,'button',label+' 연결').onclick=()=>{$('#info').textContent='선택할 파일 · '+path;$('#files').click()}
+  }
+  const days=Object.keys(logs).sort().reverse().filter(d=>logs[d][i]?.done||logs[d][i]?.note)
+  if(days.length){const details=el(card,'details');el(details,'summary','내 기록 '+days.length+'건');for(const d of days){const r=logs[d][i];el(details,'p',d+' · '+(r.done?'완료':'진행 중')+'\n'+(r.note||''))}}
+ })
+ $('#info').textContent=local?'이 파일을 작품과 같은 outputs 폴더에 두세요. 웹 도구는 인터넷 연결이 필요해요.':cache.size===needed.length?'PC 파일 7개가 이 브라우저에 연결됐어요.':'PC 파일 '+cache.size+' / '+needed.length+'개 연결 · outputs 폴더에서 여러 파일을 한 번에 선택하세요. 이 브라우저에만 저장됩니다.'
+}
+function store(files=[]){
+ return new Promise((resolve,reject)=>{
+ const req=indexedDB.open('mission-results',1)
+ req.onupgradeneeded=()=>req.result.createObjectStore('files')
+ req.onerror=()=>reject(req.error)
+ req.onsuccess=()=>{
+  const db=req.result,tx=db.transaction('files','readwrite'),s=tx.objectStore('files')
+  for(const f of files)if(needed.includes(f.name.normalize('NFC')))s.put(f,f.name.normalize('NFC'))
+  const reads=needed.map(f=>s.get(f))
+  tx.oncomplete=()=>{reads.forEach((r,i)=>{if(r.result)cache.set(needed[i],r.result)});db.close();resolve()}
+  tx.onabort=()=>{db.close();reject(tx.error)}
+ }
+ })
+}
+async function sync(files){
+ try{await store(files);render()}catch{$('#info').textContent='파일을 연결하지 못했어요. 브라우저 저장 공간을 확인하세요.'}
+}
+$('#files').onchange=e=>{const list=Array.from(e.target.files);e.target.value='';if(list.some(f=>needed.includes(f.name.normalize('NFC'))))sync(list);else $('#info').textContent='연결할 파일 이름을 확인하세요. '+needed.join(', ')}
+render()
+if(!local)sync()
+</script></html>
