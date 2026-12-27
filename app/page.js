@@ -2,18 +2,7 @@
 import {useState,useEffect} from 'react'
 import {Flag,Archive,ChevronLeft,ChevronRight,Plus,Check,Clock3,NotebookPen,X,Pencil,Repeat2,CalendarDays} from 'lucide-react'
 import Scene from './scene'
-const initial=[
-['🎬','AI 쇼츠 한 편 만들기',30,'채널에 올릴 영상 쌓기'],
-['🎮','내 게임에 기능 하나 구현하기',30,'직접 만든 게임 출시'],
-['💡','흥미로운 잡지식 하나 정리하기',15,'콘텐츠 소재 축적'],
-['📷','오늘의 사진 한 장 찍기',10,'나만의 사진집 완성'],
-['💻','생활 자동화 코드 한 가지 작성하기',30,'나만의 도구 완성'],
-['🌏','가상 세계의 설정 하나 쓰기',20,'소설이나 웹툰 제작'],
-['💰','부업 아이디어 하나 실험하고 기록하기',30,'새로운 수입원 발굴'],
-['🗺️','새로운 장소 한 곳 탐방하고 후기 쓰기',30,'나만의 동네 지도 만들기']
-]
-const key='daily-quest-v1'
-function stamp(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+import {stamp,key,fresh} from './tracker'
 function shift(day,n){let d=new Date(day+'T12:00');d.setDate(d.getDate()+n);return stamp(d)}
 const labels=['월','화','수','목','금','토','일']
 function Result({note}){return <p>{note.split(/(https?:\/\/[^\s]+)/g).map((s,i)=>i%2?<a key={i} href={s} target="_blank" rel="noreferrer">{s}</a>:s)}</p>}
@@ -21,7 +10,7 @@ export default function Page(){
 const [db,set]=useState(),[today,now]=useState(''),[date,pick]=useState(''),[modal,show]=useState(null),[filter,choose]=useState(0),[error,warn]=useState(false)
 useEffect(()=>{
 function read(){let d=stamp();now(d);try{let stored=localStorage.getItem(key);if(stored){set(JSON.parse(stored));return}}catch{warn(true)}
-set({tasks:initial.map(([icon,title,min,goal],id)=>({icon,title,min,goal,id,start:d,daily:true})),logs:{}})}
+set(fresh(d))}
 read();let timer=setInterval(()=>now(stamp()),15000);window.addEventListener('storage',read);return ()=>{clearInterval(timer);window.removeEventListener('storage',read)}
 },[])
 if(!db)return <main>미션을 불러오는 중…</main>
@@ -48,7 +37,7 @@ return <><header><nav><strong><i><Flag size={20} fill="white"/></i>1일 미션</
 <div className="filters">{['전체','미완료','완료'].map((l,i)=><button key={l} className={filter===i?'selected':''} onClick={()=>choose(i)}>{l} {[tasks.length,tasks.length-count,count][i]}</button>)}</div>
 {shown.map(a=><article key={a.id} className={done(a)?'done':''}>
 <button className="check" role="checkbox" aria-checked={done(a)} aria-label={a.title} onClick={()=>record(a,{done:!done(a)})}>{done(a)&&<Check/>}</button>
-<span className="emoji">{a.icon}</span><div className="copy"><button className="title" onClick={()=>show({mode:'미션 수정',task:a})}>{a.title}{a.daily&&<Repeat2 size={15}/>}</button><small><Clock3/>{a.min}분 {a.goal&&' · '+a.goal}</small></div>
+<span className="emoji">{a.icon}</span><div className="copy"><button className="title" onClick={()=>show({mode:'미션 수정',task:a})}>{a.title}{a.daily&&<Repeat2 size={15}/>}</button><small><Clock3/>{a.min}분 {a.goal&&' · '+a.goal}</small>{a.id===2&&<a href="/atlas" style={{display:'inline-block',marginTop:6,color:'#126a84',fontSize:14,fontWeight:700}}>🐙 지식 도감 · 문어의 세 심장</a>}</div>
 <button className="note" onClick={()=>show({mode:'미션 결과',task:a})}><NotebookPen/>{logs[a.id]?.note?'결과 수정':'결과 기록'}</button>
 <button className="edit" aria-label={a.title+' 수정'} onClick={()=>show({mode:'미션 수정',task:a})}><Pencil/></button>
 {logs[a.id]?.note&&<Result note={logs[a.id].note}/>}</article>)}
